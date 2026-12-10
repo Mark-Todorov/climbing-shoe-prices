@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="static">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Climbing Shoe Price Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23191919'/><path d='M6 15c3-6 14-8 19-4 4 3 3 9-2 11-6 3-13 2-16-1-2-2-2-4-1-6z' fill='%23f2a600'/><circle cx='15.5' cy='16' r='2.3' fill='%23191919'/></svg>">
+<link rel="stylesheet" href="static/app.css?v=05398e332c">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M6 15c3-6 14-8 19-4 4 3 3 9-2 11-6 3-13 2-16-1-2-2-2-4-1-6z"/><circle cx="15.5" cy="16" r="2.3"/></svg>
+    <div>
+      <h1>Climbing Shoe Price Tracker</h1>
+      <p class="muted" id="scan-meta">Loading…</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn help-btn local-only" id="btn-help" type="button" aria-expanded="false" aria-controls="help-pop"
+            title="How to update Geizhals prices" aria-label="How to update Geizhals prices">?<span class="help-dot" id="help-dot" hidden></span></button>
+    <button class="btn local-only" id="btn-log" type="button" aria-expanded="false">Scan log</button>
+    <button class="btn primary local-only" id="btn-scan" type="button">Refresh now</button>
+  </div>
+</header>
+
+<div class="help-pop local-only" id="help-pop" role="dialog" aria-labelledby="help-title" hidden>
+  <h2 id="help-title">Updating Geizhals prices</h2>
+  <ol class="steps">
+    <li><b>Open a Geizhals page</b>: <span id="gh-links"></span>
+      <div class="sub">Tip: tick “Angebote aus Deutschland” and “aus allen Ländern”, then click “Mehr Angebote anzeigen” before sending to include more shops.</div></li>
+    <li><b>Click the “Send to Price Tracker” bookmark.</b> A small window confirms the import, and this page updates.</li>
+  </ol>
+  <p class="muted small">Imports count for 14 days, so repeat this every few days.</p>
+  <div class="import-status" id="import-status"></div>
+  <p class="muted small reinstall">Lost the bookmark? Drag this to your bookmarks bar:
+    <a class="bookmarklet" id="bookmarklet" href="#" title="Drag me to your bookmarks bar">Send to Price Tracker</a></p>
+</div>
+
+<section class="log-panel" id="log-panel" hidden>
+  <pre id="log"></pre>
+</section>
+
+<main>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="cards" id="cards" aria-label="Products"></section>
+  <div class="card-dots" id="card-dots" aria-label="Choose a shoe"></div>
+
+  <section class="panel" id="chart-panel">
+    <div class="panel-head">
+      <div>
+        <h2 id="chart-title">Price history</h2>
+        <p class="muted small" id="chart-sub"></p>
+      </div>
+      <div class="seg" role="group" aria-label="Time range" id="ranges">
+        <button type="button" data-days="7">7D</button>
+        <button type="button" data-days="30">1M</button>
+        <button type="button" data-days="91">3M</button>
+        <button type="button" data-days="183" class="on">6M</button>
+        <button type="button" data-days="365">1Y</button>
+        <button type="button" data-days="0">All</button>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="chart-wrap" id="chart"></div>
+    <details class="table-view">
+      <summary>Show chart data as a table</summary>
+      <div id="chart-table"></div>
+    </details>
+  </section>
+
+  <section class="panel" id="offers-panel">
+    <div class="panel-head">
+      <div>
+        <h2>All shops</h2>
+        <p class="muted small" id="offers-sub"></p>
+      </div>
+    </div>
+    <div class="filters">
+      <input type="search" id="f-text" placeholder="Filter shops or colourways…" aria-label="Filter">
+      <label class="chk"><input type="checkbox" id="f-size"> My size in stock</label>
+      <label class="chk"><input type="checkbox" id="f-at"> Ships to Austria</label>
+      <label class="chk"><input type="checkbox" id="f-vienna"> Vienna store</label>
+      <label class="chk"><input type="checkbox" id="f-noneu" checked> Show non-EU</label>
+      <label class="sel">Sort
+        <select id="f-sort">
+          <option value="total">Total price (low → high)</option>
+          <option value="total-desc">Total price (high → low)</option>
+          <option value="price">Item price (low → high)</option>
+          <option value="merchant">Shop (A → Z)</option>
+          <option value="merchant-desc">Shop (Z → A)</option>
+          <option value="size">My size availability</option>
+          <option value="delivery">Delivery to Austria</option>
+        </select>
+      </label>
+    </div>
+    <div class="table-scroll">
+      <table class="offers">
+        <thead>
+          <tr>
+            <th data-sort="merchant">Shop</th>
+            <th>Colourway / listing</th>
+            <th data-sort="size">Size 42 / 42½</th>
+            <th data-sort="price" class="num">Price</th>
+            <th class="num">Shipping</th>
+            <th data-sort="total" class="num">Total</th>
+            <th data-sort="delivery">Delivery to AT</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="offers-body"></tbody>
+      </table>
+    </div>
+    <div class="sources" id="sources"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Check manually</h2>
+        <p class="muted small">These shops block automated price checks or need a full browser. One click opens their search for this shoe.</p>
+      </div>
+    </div>
+    <div class="manual" id="manual"></div>
+  </section>
+
+  <section class="panel local-only">
+    <div class="panel-head">
+      <div>
+        <h2>Alerts</h2>
+        <p class="muted small">After each scan you're notified when an in-stock offer in size 42 / 42½ that ships to Austria is at or below your target (total incl. shipping when known). Channels are set up in <code>config.toml</code>.</p>
+      </div>
+      <button class="btn" id="btn-test" type="button">Send test alert</button>
+    </div>
+    <div class="channels" id="channels"></div>
+  </section>
+  <p class="muted small credit">Background photo by <a href="https://unsplash.com/@davidpisnoy" target="_blank" rel="noopener">David Pisnoy</a> on <a href="https://unsplash.com/photos/r1V-OtZR7XY" target="_blank" rel="noopener">Unsplash</a></p>
+  <p class="muted small static-only">Read-only copy of a price tracker that runs on its owner's PC and updates this page after every scan. Prices in EUR; check the shop before buying.</p>
+</main>
+
+<div class="tooltip" id="tooltip" role="status" hidden></div>
+<script src="static/chart.js?v=05398e332c"></script>
+<script src="static/app.js?v=05398e332c"></script>
+</body>
+</html>
